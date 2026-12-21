@@ -1,13 +1,15 @@
 import json
 import logging
+import sqlite3
 from collections.abc import Iterator
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, closing
 from decimal import Decimal
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app import db
 from app.llm import ClaudeCall, get_client, open_client
 from app.main import app
 from app.pricing import calculate_cost
@@ -99,6 +101,9 @@ def test_classify(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
         **OUTPUT,
         "usage": {"input_tokens": 100, "output_tokens": 20, "cost_usd": "0.000022"},
     }
+    totals = client.get("/usage").json()["total"]
+    assert totals == {"calls": 1, **response.json()["usage"]}
+    assert b"Me cobraron" not in db.DB_PATH.read_bytes()
     assert "Me cobraron" not in caplog.text
     assert "stop_reason=end_turn" in caplog.text
 
@@ -113,6 +118,10 @@ def test_stop(client: TestClient, reason: str) -> None:
     response = client.post(URL, json={"text": f"Prueba de {reason}"})
     assert response.status_code == 502
     assert reason in response.json()["detail"]
+    with closing(sqlite3.connect(db.DB_PATH)) as conn:
+        assert conn.execute(
+            "SELECT status, stop_reason, cost_usd, cache_write, cache_read FROM api_calls"
+        ).fetchall() == [(502, reason, "0.000022", 8, 100)]
 
 
 @pytest.mark.parametrize(
@@ -123,6 +132,8 @@ def test_errors(client: TestClient, case: str, status: int) -> None:
     response = client.post(URL, json={"text": f"Prueba de {case}"})
     assert response.status_code == status
     assert "privado" not in response.text
+    with closing(sqlite3.connect(db.DB_PATH)) as conn:
+        assert conn.execute("SELECT status FROM api_calls").fetchall() == [(status,)]
     if status == 503:
         assert response.headers["Retry-After"] == "3"
 
@@ -132,6 +143,7 @@ def test_invalid_length(length: int, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     with TestClient(app) as client:
         response = client.post(URL, json={"text": "x" * length})
+    assert db.get_usage().total.calls == 0
     assert response.status_code == 422
     assert len(response.json()["detail"]) == 1
 

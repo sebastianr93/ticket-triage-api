@@ -23,3 +23,15 @@ class Usage(BaseModel):
 
 class TicketResponse(Classification):
     usage: Usage
+
+
+class UsageTotals(BaseModel):
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: Decimal = Decimal(0)
+
+
+class UsageResponse(BaseModel):
+    total: UsageTotals
+    by_endpoint: dict[str, UsageTotals]

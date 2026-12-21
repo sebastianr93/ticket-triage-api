@@ -10,6 +10,7 @@ from anthropic import Anthropic, APIError, APITimeoutError, RateLimitError
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+from app import db
 from app.config import Settings
 from app.pricing import PRICES, calculate_cost
 from app.schemas import Classification, TicketResponse, Usage
@@ -84,7 +85,7 @@ def get_client() -> AbstractContextManager[ClaudeCall]:
     return open_client()
 
 
-def classify(text: str, call: ClaudeCall) -> TicketResponse:
+def classify(text: str, call: ClaudeCall, endpoint: str) -> TicketResponse:
     start = perf_counter()
     status = 502
     try:
@@ -123,6 +124,7 @@ def classify(text: str, call: ClaudeCall) -> TicketResponse:
 
     finally:
         usage = call.usage
+        latency_ms = round((perf_counter() - start) * 1000)
         logger.info(
             "model=%s status=%s input_tokens=%s output_tokens=%s cache_write=%s "
             "cache_read=%s cost_usd=%s latency_ms=%s stop_reason=%s",
@@ -133,6 +135,16 @@ def classify(text: str, call: ClaudeCall) -> TicketResponse:
             call.cache_write,
             call.cache_read,
             usage.cost_usd if usage else None,
-            round((perf_counter() - start) * 1000),
+            latency_ms,
             call.stop_reason,
+        )
+        db.record_call(
+            endpoint=endpoint,
+            model=call.model,
+            usage=usage,
+            latency_ms=latency_ms,
+            status=status,
+            stop_reason=call.stop_reason,
+            cache_write=call.cache_write,
+            cache_read=call.cache_read,
         )
