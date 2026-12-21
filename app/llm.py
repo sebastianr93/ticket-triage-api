@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from html import escape
@@ -56,7 +56,7 @@ class ClaudeCall:
 
 
 @contextmanager
-def open_client(transport: httpx2.BaseTransport | None = None) -> Iterator[ClaudeCall]:
+def open_client(transport: httpx2.BaseTransport | None = None) -> Generator[ClaudeCall]:
     try:
         settings = Settings()
     except ValidationError:
