@@ -1,6 +1,6 @@
 # ticket-triage-api
 
-API de práctica para clasificar tickets de soporte con Claude. Recibe texto libre, sugiere una respuesta y registra el consumo de cada clasificación en SQLite. La sugerencia queda disponible para revisión humana. La aplicación no envía mensajes al cliente.
+API para clasificar tickets de soporte con Claude. Recibe texto libre, sugiere una respuesta y registra el consumo de cada clasificación en SQLite. La sugerencia queda disponible para revisión humana. La aplicación no envía mensajes al cliente.
 
 ## Inicio rápido en Git Bash
 
@@ -136,18 +136,6 @@ SELECT ROUND(AVG(latency_ms) / 1000.0, 3) FROM api_calls;
 8. **SQLite y SQL parametrizado.** `app/db.py` abre una conexión por operación y usa parámetros `?` para los valores. La fecha se guarda en UTC. El costo viaja como cadena JSON y se guarda como `TEXT` para conservar precisión. SQL agrupa por endpoint e importe. Python multiplica cada importe por su cantidad y acumula con `Decimal`.
 9. **Una fila por clasificación que llega al SDK.** El bloque `finally` registra también los fallos. Los reintentos internos cuentan juntos. Los 422, los errores previos de configuración y las consultas locales quedan fuera. Si falta consumo, se guarda `NULL`. Los totales suman solo lo conocido y pueden diferir de la factura.
 10. **Tests aislados.** `tests/conftest.py` asigna un archivo temporal por prueba. `tests/test_classify.py` reemplaza la dependencia mediante `app.dependency_overrides` y usa `httpx2.MockTransport` para ejercitar el SDK sin red. `httpx2` llega como dependencia transitiva del entorno bloqueado. `tests/test_usage.py` comprueba agregaciones y reinicios. `tests/test_health.py` valida la ruta de salud.
-
-## Preguntas de entrevista
-
-**¿Cómo seguirías una solicitud desde el navegador?** Empezaría en `classify_ticket` de `main.py`, seguiría por `classify` y `capture_metrics` en `llm.py`, revisaría `calculate_cost` en `pricing.py` y terminaría en `record_call` de `db.py`. En C# lo compararía con una Minimal API, un cliente HTTP y un comando ADO.NET.
-
-**¿Qué aporta `Depends`?** FastAPI resuelve la dependencia para cada solicitud. En pruebas puedo reemplazarla sin cambiar la ruta. En .NET se parece a cambiar el registro de un servicio en el contenedor de inyección durante una prueba de integración.
-
-**¿Qué diferencia hay entre `with` y `finally`?** `with` delega la apertura y el cierre de un recurso a un gestor de contexto, parecido a `using`. `finally` ejecuta una acción al salir de un bloque incluso ante una excepción. Acá lo usamos para registrar métricas.
-
-**¿Cómo detectarías una respuesta incompleta?** Verificaría el motivo de finalización y la validación del DTO. Un HTTP 200 del proveedor puede contener una generación cortada por `max_tokens`. La API en ese caso devuelve 502.
-
-**¿Qué cambiarías antes de exponerla a terceros?** Esta versión es local y carece de autenticación de usuarios y cuotas. Agregaría control de acceso y límites de gasto, definiría cómo manejar fallas de escritura y evaluaría la concurrencia antes de elegir si mantener SQLite.
 
 ## Desarrollo
 
