@@ -4,3 +4,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.sqlite3
+.env.*
+!.env.example
+*.sqlite3-*
+*.py[cod]
+.coverage
+*.log

@@ -148,3 +148,7 @@ SELECT ROUND(AVG(latency_ms) / 1000.0, 3) FROM api_calls;
 **¿Cómo detectarías una respuesta incompleta?** Verificaría el motivo de finalización y la validación del DTO. Un HTTP 200 del proveedor puede contener una generación cortada por `max_tokens`. La API en ese caso devuelve 502.
 
 **¿Qué cambiarías antes de exponerla a terceros?** Esta versión es local y carece de autenticación de usuarios y cuotas. Agregaría control de acceso y límites de gasto, definiría cómo manejar fallas de escritura y evaluaría la concurrencia antes de elegir si mantener SQLite.
+
+## Desarrollo
+
+Consultá la [guía para contribuir](CONTRIBUTING.md) y el [historial de cambios](CHANGELOG.md). El flujo de [integración continua](.github/workflows/ci.yml) ejecuta Ruff y pytest en las propuestas de cambio y al actualizar main. No requiere una clave de Anthropic.
