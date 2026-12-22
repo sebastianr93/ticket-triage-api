@@ -4,7 +4,7 @@ API para clasificar tickets de soporte con Claude. Recibe texto libre, sugiere u
 
 ## Inicio rápido en Git Bash
 
-Necesitás [uv](https://docs.astral.sh/uv/) y una terminal abierta en la carpeta que contiene `pyproject.toml`. Si ya usabas la fase 3, basta con copiar este README. Conservá tu `usage.sqlite3`.
+Necesitás [uv](https://docs.astral.sh/uv/) y una terminal abierta en la carpeta que contiene `pyproject.toml`. Si ya tenés datos de consumo, conservá tu `usage.sqlite3`.
 
 ```bash
 uv python install 3.13
@@ -126,7 +126,7 @@ SELECT ROUND(AVG(latency_ms) / 1000.0, 3) FROM api_calls;
 
 ## Decisiones
 
-1. **Rutas pequeñas y funciones síncronas.** `app/main.py` registra rutas y crea la tabla durante el arranque. El SDK y SQLite se usan en modo síncrono. FastAPI ejecuta estas rutas en un grupo de hilos. Así el ejemplo evita mezclar llamadas bloqueantes con rutas asíncronas.
+1. **Rutas pequeñas y funciones síncronas.** `app/main.py` registra rutas y crea la tabla durante el arranque. El SDK y SQLite se usan en modo síncrono. FastAPI ejecuta estas rutas en un grupo de hilos. Así la aplicación evita mezclar llamadas bloqueantes con rutas asíncronas.
 2. **Configuración diferida.** `app/config.py` usa `BaseSettings` y `SecretStr`. La clave se exige al abrir el cliente después de validar el ticket. Esto permite consultar salud y consumo sin credenciales. `ANTHROPIC_MODEL` usa `claude-haiku-5-5` por defecto. Para cambiarlo, agregá primero las tarifas del nuevo modelo y verificá que admita salida estructurada.
 3. **Contratos separados.** `app/schemas.py` usa Pydantic y `Literal` para validar categorías y prioridades. `Classification` describe lo que genera Claude. `TicketResponse` agrega las métricas calculadas por el backend. El modelo no elige el costo.
 4. **Un único punto de integración.** `app/llm.py` llama a `client.messages.parse` con `output_format=Classification` y un máximo de 1024 tokens de salida. Solo acepta `end_turn` con salida válida. Un observador de la respuesta HTTP captura el consumo antes de que el SDK intente validar un JSON posiblemente truncado.

@@ -4,7 +4,7 @@
 
 ## 0.1.0
 
-Primera versión local. Los primeros cuatro commits reconstruyen las entregas de aprendizaje a partir de sus ZIP. Las fechas de Git corresponden a la reconstrucción.
+Primera versión local.
 
 - API de salud, clasificación de tickets y consulta de consumo.
 - Integración con Claude, precios decimales y registro en SQLite.
