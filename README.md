@@ -16,6 +16,10 @@ uv run --with uvicorn uvicorn app.main:app --reload
 
 El último comando deja el servidor en primer plano. `uv` obtiene Uvicorn para esa ejecución sin modificar las dependencias del proyecto. La primera instalación requiere conexión. `app.main:app` identifica el módulo y la instancia de FastAPI. `--reload` reinicia el servidor al editar código.
 
+Otra opción para iniciar es con la API Key desde .env
+
+uv run --env-file .env --with uvicorn uvicorn app.main:app --reload
+
 Abrí [Swagger](http://127.0.0.1:8000/docs) o usá una segunda terminal para ejecutar los ejemplos. En Swagger elegí **Try it out**, **Execute** y leé **Server response → Response body**. La sección **Example Value** muestra datos ilustrativos.
 
 ### Probar sin créditos
